@@ -106,7 +106,12 @@
     // en local (http://localhost o la IP de la LAN) no se registra, para que
     // mientras desarrollamos nunca se sirvan versiones antiguas de caché.
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      // updateViaCache:'none' = el navegador nunca usa su caché para sw.js; y se
+      // busca versión nueva al abrir y cada vez que la app vuelve a primer plano
+      // (móviles con la app «instalada» que no se cierran nunca).
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      }).catch(() => {});
     }
   </script>
 </body>

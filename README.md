@@ -20,7 +20,7 @@ Para actualizar la versión publicada basta con subir los cambios:
 git push
 ```
 
-En 1–2 minutos la web publicada se actualiza. El service worker pide siempre primero la versión nueva, así que en el móvil basta con recargar.
+En 1–2 minutos la web publicada se actualiza. La app busca sola la versión nueva al abrirse y cada vez que vuelve a primer plano, y se recarga cuando la encuentra.
 
 ## Tipografías
 
@@ -46,6 +46,14 @@ Los del manual de la línea gráfica: blanco `#ffffff`, rojo `#ff002c`, negro `#
 ## Plantilla Diario Socialista
 
 Story para compartir artículos del diario (Plantillas → Diario Socialista): foto de fondo y la imagen del titular (captura de la web), ambas subidas por el usuario, la cabecera «DIARIO SOCIALISTA» en blanco o negro y el texto «Enlace de Instagram», que marca dónde poner el sticker de enlace (sale en el PNG, como en el Artículo general). Al subir la imagen del titular, su recuadro conserva el ancho y toma la proporción de la imagen, y la guía del enlace se coloca justo debajo. Está en `src/templates/builtins.js`.
+
+## Comunidad (solo consulta)
+
+Menú «Comunidad»: stickers, fondos y textos que suben los comités desde la app original (base de datos compartida). Aquí solo se ven y se usan: no se puede subir nada. Por defecto salen los stickers de AJT y los que valen para todas las marcas; «Mostrar todos» enseña también los de otros comités. Cada campaña de Temáticos tiene su carpeta «Stickers de la comunidad», y en «Fondos» están los fondos de la comunidad.
+
+## Stickers Ni un paso atrás
+
+Campaña en Stickers → Temáticos: pancarta «¡Ni un paso atrás!» y la mano con la serpiente en blanco o en negro (`assets/stickers/ni-un-paso-atras/`), en sus colores de campaña. También están en los Temáticos de «Imagen + stickers».
 
 ## Stickers Huelga General 11N
 

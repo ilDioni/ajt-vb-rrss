@@ -7,10 +7,11 @@ Trabajadora) sin Photoshop. Solo AJT: CJS y OES se quitaron a propósito (2026-1
 Repo ilDioni/ajt-vb-rrss, rama main; si GitHub Pages está activado se sirve en
 https://ildioni.github.io/ajt-vb-rrss/. Actualizar = commit + `git push` **solo cuando el usuario lo pida**.
 
-- Repo original (multimarca): CJSocialista00/stories-rrss, remoto `upstream`. Sus novedades se traen a mano,
-  adaptándolas (NO merge: allí siguen CJS, OES y Comunidad). Último commit revisado: `7a4dda0` (2026-11-24;
-  traídos sombra, degradados/«Fondos» y margen de stickers; lo de Comunidad no). Para ver lo nuevo:
-  `git fetch upstream && git log --oneline 7a4dda0..upstream/main`.
+- Repo original (multimarca): 00REDES/stories-rrss (antes CJSocialista00, GitHub redirige), remoto `upstream`.
+  Sus novedades se traen a mano, adaptándolas (NO merge: allí siguen CJS, OES y Comunidad). Último commit
+  revisado: `6390483` (2026-11-30). Traído hasta ahora: sombra, degradados/«Fondos», margen de stickers,
+  campaña «Ni un paso atrás», auto-actualización y Comunidad en modo solo consulta (sin nada de subida). Para ver lo nuevo:
+  `git fetch upstream && git log --oneline 6390483..upstream/main`.
 - Probar en local: `python devserver.py` (puerto 5500, también desde el móvil por la IP de la red).
 - Archivos clave: `src/main.js`, `src/engine/stageRenderer.js`, `src/engine/fontSets.js` (tipografías y
   paleta de AJT), `src/templates/` (plantillas, ubicación, logo AJT), `src/ui/` (interfaz).
@@ -30,7 +31,9 @@ https://ildioni.github.io/ajt-vb-rrss/. Actualizar = commit + `git push` **solo 
 - Repost «Título arriba - Post en el medio - Texto abajo»: logo de Villalba compacto (apilado) abajo a la
   izquierda, versión a elegir entre las 4 (`villalbaFree`), capa normal (se mueve y se borra).
 - Menú (`src/ui/home.js`): Plantillas → Reposts / Artículos / Imágenes; Textos → Título / Texto;
-  Stickers → Ubicación / Fechas / Logo AJT / Temáticos.
+  Stickers → Ubicación / Fechas / Logo AJT / Temáticos (Huelga General 11N, Ni un paso atrás); Fondos.
+  Los stickers de «Ni un paso atrás» van en sus colores de campaña (dos colores, sin recolorear); también
+  salen en Temáticos de «Imagen + stickers».
 - Pastilla de fondo (capa `pill`, oculta = «Sin fondo»; blanco, negro, rojo o crema) en los stickers de
   título, texto, fechas, ubicación y foto con ubicación. Esquinas a elegir en todas (`roundness` 0–1,
   slider «Esquinas» en %). En título/fecha/ubicación el margen va en proporción a la letra (`PILL_PAD` en
@@ -54,7 +57,18 @@ https://ildioni.github.io/ajt-vb-rrss/. Actualizar = commit + `git push` **solo 
   lienzo. Algunos navegadores/extensiones contra el rastreo alteran esa lectura (ruido o todo opaco): por
   eso hay umbral alto y plan B con métricas de texto. Síntoma si falla: ubicación/título con la letra 2,6
   veces más pequeña y desplazada hacia abajo.
-- La sección «Comunidad» (Supabase) se quitó a propósito (2026-11-17): la app ya no usa ningún backend.
+- Comunidad SOLO CONSULTA (2026-12-02): la app usa lo que suben los comités desde la app original, pero aquí
+  NO se puede subir nada (ni stickers, ni fondos, ni textos): no añadir formularios ni funciones de subida (lo
+  pidió el usuario). `src/lib/community.js` (solo lectura del Supabase compartido APP STORIES, clave `anon`
+  pública) y `src/ui/communityPanel.js`. Stickers: por defecto los de AJT y los sin marca (`brand` null), botón
+  «Mostrar todos» para los de otros comités; filtros por campaña (etiqueta `campana:<clave>`, `CAMPAIGNS`) y
+  etiqueta. Cada campaña de Temáticos tiene «Stickers de la comunidad» (todas las marcas). Fondos (`type`
+  fondo): se descargan tal cual (`noPad`, sin recolorear). Textos guardados: se abren como sticker de cuerpo.
+  Se abren con `openCommunitySticker`/`openCommunityText` en `main.js` (galería `community` en `gallery.js`).
+- Calidad de exportación (revisado 2026-12-02): con el mismo navegador y la misma marca, este repo exporta
+  igual que el original (texto idéntico píxel a píxel; título, story y ubicación iguales en tamaño y nitidez).
+  Si se ve peor calidad, sospechar del navegador: `src/lib/canvasCheck.js` detecta cuándo altera los píxeles
+  (protección contra el rastreo) y el inicio muestra un aviso (`.home-warning`).
 - Sombra difusa opcional (textos, logos y stickers): `src/engine/shadow.js` y `src/ui/shadowControls.js`. En los
   stickers rápidos el lienzo crece para que no se corte (`applyShadowMargin` en `main.js`). La pastilla existe
   siempre (oculta = sin fondo): la sombra se guarda en pastilla, texto y pin a la vez y se dibuja en la pastilla
@@ -63,5 +77,11 @@ https://ildioni.github.io/ajt-vb-rrss/. Actualizar = commit + `git push` **solo 
   `src/templates/gradient.js`, `src/ui/gradientPanel.js`.
 - Todos los stickers se descargan con un 6 % de margen transparente y centrados en un cuadrado (`src/lib/pad.js`;
   Instagram pintaba de blanco la transparencia en algunos móviles). El fondo vertical opaco lleva `noPad`.
+  **Regla fija:** todo sticker nuevo (galería, campaña o logo) se descarga con ese margen: en `GALLERIES` NO se
+  pone `noPad` (solo para piezas opacas) y los PNG se guardan recortados al dibujo en `assets/stickers/<galería>/`.
+- Actualización automática: GitHub Pages pone 10 min de caché; `sw.js` pide siempre con `cache:'no-cache'`, se
+  registra con `updateViaCache:'none'` (`index.html`), busca versión nueva al volver a primer plano y recarga
+  las pestañas al activarse una versión nueva. Para forzar que todos se actualicen: subir el número de
+  `CACHE_NAME` en `sw.js` (ahora `stories-ajt-v2`).
 - Interfaz sencilla: paneles únicos, sin controles redundantes, sin emojis ni degradados («plana de taller»).
 - Si dice que va lento: comprobar primero que se reinició el servidor y se recargó la página.

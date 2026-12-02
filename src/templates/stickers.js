@@ -30,6 +30,15 @@ export const HUELGA_TEMPLATES = GALLERIES.huelga11n.items.map((item) => ({
   doc: () => buildGalleryDoc('huelga11n', item.key),
 }));
 
+// Campaña «Ni un paso atrás»: mismo esquema que Huelga General.
+export const NIPASOATRAS_TEMPLATES = GALLERIES.niUnPasoAtras.items.map((item) => ({
+  id: `sticker_nipasoatras_${item.key}`,
+  name: item.label,
+  builtin: true,
+  category: 'Stickers Ni un paso atrás',
+  doc: () => buildGalleryDoc('niUnPasoAtras', item.key),
+}));
+
 // Sección «Logos»: logo de AJT editable (nombre de la ubicación).
 export const LOGO_TEMPLATES = [
   { id: 'logo_ajt', name: 'AJT · logo con ubicación', builtin: true, category: 'Logos', doc: () => buildAjtLogoDoc() },

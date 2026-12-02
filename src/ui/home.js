@@ -3,15 +3,19 @@ import { villalbaSrc } from '../templates/villalbaLogo.js';
 import { ensureFonts } from '../engine/fonts.js';
 import { isMuted, setMuted } from '../lib/sound.js';
 import { icon } from './icons.js';
+import { renderCommunitySection } from './communityPanel.js';
+import { canvasIsTampered } from '../lib/canvasCheck.js';
 
 // Menú de inicio, de arriba abajo:
-//   1. Plantillas · Textos · Stickers · Fondos
+//   1. Plantillas · Textos · Stickers · Fondos · Comunidad
 //   2. Plantillas → Reposts · Artículos · Imágenes; Stickers → Ubicación · Fechas · Logo AJT · Temáticos;
-//      Fondos → Degradado de legibilidad
-//   3. Temáticos → Huelga, etc.
+//      Fondos → Degradado de legibilidad · Fondos de la comunidad; Comunidad → stickers, fondos y textos
+//   3. Temáticos → cada campaña, con sus stickers oficiales y los de la comunidad
 // Cada nivel es una lista con «‹ Volver»; la última fila abre la plantilla.
 
-// Cada nodo: { title, hint, icon, id } abre una plantilla; { title, hint, icon, children } abre otro nivel.
+// Cada nodo: { title, hint, icon, id } abre una plantilla; { title, hint, icon, children } abre otro nivel;
+// { …, community: 'stickers' | 'backgrounds' | 'texts', campaign? } muestra la lista de la comunidad
+// (solo para usar lo que suben los comités en la app original: aquí no se sube nada).
 const MENU = [
   {
     title: 'Plantillas', hint: 'Stories y fotos ya montadas', icon: 'story',
@@ -55,20 +59,42 @@ const MENU = [
       {
         title: 'Temáticos', hint: 'Campañas y movilizaciones', icon: 'flag',
         children: [
-          { title: 'Huelga General 11N', hint: '5 stickers y fondo vertical', icon: 'flag', id: 'sticker_huelga_huelga-general' },
+          {
+            title: 'Huelga General 11N', hint: 'Stickers oficiales y de la comunidad', icon: 'flag',
+            children: [
+              { title: 'Stickers oficiales', hint: '5 stickers y fondo vertical', icon: 'flag', id: 'sticker_huelga_huelga-general' },
+              { title: 'Stickers de la comunidad', hint: 'Subidos por otros comités para esta campaña', icon: 'star', community: 'stickers', campaign: 'huelga11n' },
+            ],
+          },
+          {
+            title: 'Ni un paso atrás', hint: 'Stickers oficiales y de la comunidad', icon: 'flag',
+            children: [
+              { title: 'Stickers oficiales', hint: 'Pancarta y mano con serpiente', icon: 'flag', id: 'sticker_nipasoatras_pancarta' },
+              { title: 'Stickers de la comunidad', hint: 'Subidos por otros comités para esta campaña', icon: 'star', community: 'stickers', campaign: 'niUnPasoAtras' },
+            ],
+          },
         ],
       },
     ],
   },
   {
-    title: 'Fondos', hint: 'Degradados para tus stories', icon: 'layers',
+    title: 'Fondos', hint: 'Degradados y fondos para tus stories', icon: 'layers',
     children: [
       { title: 'Degradado de legibilidad', hint: 'Negro a transparente 9:16, para leer mejor lo que pones encima', icon: 'layers', id: 'gradient_legibility' },
+      { title: 'Fondos de la comunidad', hint: 'Fondos que han subido otros comités', icon: 'photo', community: 'backgrounds' },
+    ],
+  },
+  {
+    title: 'Comunidad', hint: 'Stickers, fondos y textos de los comités', icon: 'layers',
+    children: [
+      { title: 'Stickers de la comunidad', hint: 'Subidos por otros comités', icon: 'star', community: 'stickers' },
+      { title: 'Fondos de la comunidad', hint: 'Subidos por otros comités', icon: 'photo', community: 'backgrounds' },
+      { title: 'Textos guardados', hint: 'Consignas y convocatorias para reutilizar', icon: 'text', community: 'texts' },
     ],
   },
 ];
 
-export function initHome({ root, onOpen }) {
+export function initHome({ root, onOpen, onCommunitySticker, onCommunityText }) {
   let path = []; // índices elegidos en cada nivel
   let openedFrom = []; // nivel del menú desde el que se abrió la plantilla en curso
 
@@ -79,6 +105,7 @@ export function initHome({ root, onOpen }) {
       const node = items[i];
       if (!node) break;
       crumbs.push(node);
+      if (node.community) return { items: [], crumbs, communityNode: node };
       if (!node.children) break;
       items = node.children;
     }
@@ -88,7 +115,7 @@ export function initHome({ root, onOpen }) {
   function row(node, index) {
     const b = document.createElement('button');
     b.type = 'button';
-    const opensLevel = !!node.children;
+    const opensLevel = !!(node.children || node.community);
     b.className = 'menu-row' + (opensLevel ? '' : ' leaf');
     b.innerHTML = `<span class="menu-ic">${icon(node.icon, 26)}</span><span class="menu-text"><strong></strong><small></small></span><span class="menu-go">${icon(opensLevel ? 'chevron' : 'plus', 20)}</span>`;
     b.querySelector('strong').textContent = node.title;
@@ -126,7 +153,15 @@ export function initHome({ root, onOpen }) {
     top.appendChild(sound);
     inner.appendChild(top);
 
-    const { items, crumbs } = currentLevel();
+    // el navegador altera las imágenes (protección contra el rastreo): avisar
+    if (canvasIsTampered()) {
+      const warn = document.createElement('p');
+      warn.className = 'home-warning';
+      warn.textContent = 'Tu navegador está alterando las imágenes que crea esta app (es una protección contra el rastreo). Por eso las descargas pueden salir con ruido o peor calidad. Desactívala para esta web (en Brave: el icono del león, «Escudos» desactivados) o usa Chrome o Safari en una ventana normal.';
+      inner.appendChild(warn);
+    }
+
+    const { items, crumbs, communityNode } = currentLevel();
     const head = document.createElement('div');
     head.className = 'home-head';
     if (crumbs.length) {
@@ -143,10 +178,22 @@ export function initHome({ root, onOpen }) {
     head.appendChild(h);
     inner.appendChild(head);
 
-    const list = document.createElement('div');
-    list.className = 'menu-list';
-    items.forEach((node, i) => list.appendChild(row(node, i)));
-    inner.appendChild(list);
+    if (communityNode) {
+      const content = document.createElement('div');
+      content.className = 'community-content';
+      inner.appendChild(content);
+      renderCommunitySection(content, {
+        kind: communityNode.community,
+        campaign: communityNode.campaign,
+        onPickSticker: (item) => { openedFrom = path.slice(); onCommunitySticker(item); },
+        onPickText: (text) => { openedFrom = path.slice(); onCommunityText(text); },
+      });
+    } else {
+      const list = document.createElement('div');
+      list.className = 'menu-list';
+      items.forEach((node, i) => list.appendChild(row(node, i)));
+      inner.appendChild(list);
+    }
 
     root.appendChild(inner);
   }

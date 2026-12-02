@@ -187,3 +187,7 @@ input[type="range"] { accent-color: var(--accent); height: 32px; }
 #canvasArea.shadow-preview {
   background: repeating-conic-gradient(#8f8f8f 0% 25%, #828282 0% 50%) 50% / 24px 24px;
 }
+
+/* aviso en el inicio: el navegador altera las imágenes */
+.home-warning { margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--panel); color: var(--text); font-size: 13px; line-height: 1.4; }
+.community-content { margin-top: 16px; }

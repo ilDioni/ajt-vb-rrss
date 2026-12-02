@@ -188,6 +188,7 @@ export function renderComposePanel(container, { renderer, onChange, onRefresh, r
       grid.appendChild(b);
     } else {
       GALLERIES.huelga11n.items.filter((i) => i.recolor).forEach((it) => addItem(it, it.label, 0.6));
+      GALLERIES.niUnPasoAtras.items.forEach((it) => addItem(it, it.label, 0.5));
     }
     root.appendChild(grid);
     return;
