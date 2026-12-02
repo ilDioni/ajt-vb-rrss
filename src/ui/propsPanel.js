@@ -452,7 +452,9 @@ export function renderProps(container, layerId, { onChange, onRemove } = {}) {
       note.className = 'hint';
       note.textContent = topQuickMode
         ? 'Se genera automáticamente a partir del contenido: sin controles de posición ni tamaño.'
-        : 'Fija en su sitio: no se mueve ni cambia de tamaño.';
+        : layer.pannable
+          ? 'Ocupa toda la story; lo que se mueve es la foto dentro (arrástrala o usa el zoom de arriba).'
+          : 'Fija en su sitio: no se mueve ni cambia de tamaño.';
       gTransform.appendChild(note);
     } else {
       gTransform.appendChild(row('X', rangeWithNumber(-200, CANVAS_W_ + 200, 1, layer.x, (v) => patch({ x: v }))));
@@ -739,6 +741,21 @@ export function renderProps(container, layerId, { onChange, onRemove } = {}) {
     });
     g.appendChild(btn);
     // brillo (solo en las capas que lo traen, p. ej. la foto de fondo del Diario Socialista)
+    // encuadre (solo en las capas que lo traen, p. ej. la foto de fondo del Diario Socialista)
+    if (layer.pannable) {
+      const panHint = document.createElement('p');
+      panHint.className = 'hint';
+      panHint.textContent = 'Arrastra la foto en el lienzo para elegir qué parte se ve. Con el zoom la acercas y tienes más margen para moverla.';
+      g.appendChild(panHint);
+      g.appendChild(row('Zoom', rangeWithNumber(100, 300, 1, Math.round((layer.zoom || 1) * 100), (v) => patch({ zoom: v / 100 }))));
+      const centerBtn = document.createElement('button');
+      centerBtn.type = 'button';
+      centerBtn.className = 'btn small';
+      centerBtn.style.cssText = 'width:100%;margin-bottom:10px';
+      centerBtn.textContent = 'Centrar foto';
+      centerBtn.addEventListener('click', () => { patch({ panX: 0.5, panY: 0.5 }); renderProps(container, layerId, { onChange, onRemove }); });
+      g.appendChild(centerBtn);
+    }
     if (layer.darken !== undefined) {
       g.appendChild(row('Brillo', rangeWithNumber(0, 100, 1, Math.round((1 - layer.darken) * 100), (v) => patch({ darken: 1 - v / 100 }))));
       const hint = document.createElement('p');

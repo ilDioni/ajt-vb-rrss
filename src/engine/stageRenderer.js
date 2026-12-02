@@ -368,6 +368,7 @@ export class StageRenderer {
   }
 
   bindEvents(node, id, layerData) {
+    if (layerData.pannable) { this.bindPan(node, id); return; }
     const isFixed = layerData.type === 'background' || layerData.type === 'frame' || layerData.locked === true;
     node.draggable(!isFixed);
     if (isFixed) {
@@ -428,6 +429,48 @@ export class StageRenderer {
       // cuerpo tiene negrita parcial) sin esperar a la próxima acción de UI
       this.render();
     });
+    node.on('click tap', (e) => {
+      e.cancelBubble = true;
+      selectLayer(id);
+      this.onSelect(id);
+    });
+  }
+
+  // Foto con encuadre movible (fondo del Diario Socialista): la caja se queda
+  // donde está y al arrastrar se mueve la foto dentro de ella, hasta donde llega
+  // lo que sobra (nunca deja huecos vacíos).
+  bindPan(node, id) {
+    node.draggable(true);
+    const imageNode = () => node.findOne('.img');
+    let start = null;
+    node.on('dragstart', () => {
+      const d = getState().layers.find((l) => l.id === id);
+      start = d ? { x: node.x(), y: node.y(), panX: d.panX ?? 0.5, panY: d.panY ?? 0.5 } : null;
+      pushHistory();
+    });
+    node.on('dragmove', () => {
+      if (!start) return;
+      const dx = node.x() - start.x;
+      const dy = node.y() - start.y;
+      node.position({ x: start.x, y: start.y });
+      const d = getState().layers.find((l) => l.id === id);
+      const img = imageNode() && imageNode().image();
+      if (!d || !img) return;
+      // lo que sobra de foto por cada lado, en píxeles del lienzo
+      const scale = Math.max(d.width / img.width, d.height / img.height) * Math.max(1, d.zoom || 1);
+      const extraX = img.width * scale - d.width;
+      const extraY = img.height * scale - d.height;
+      const clamp = (v) => Math.min(1, Math.max(0, v));
+      // arrastrar a la derecha enseña más de la parte izquierda de la foto
+      const patch = {
+        panX: extraX > 0 ? clamp(start.panX - dx / extraX) : 0.5,
+        panY: extraY > 0 ? clamp(start.panY - dy / extraY) : 0.5,
+      };
+      updateLayer(id, patch, { history: false });
+      this.applyCover(imageNode(), img, { ...d, ...patch });
+      this.layer.batchDraw();
+    });
+    node.on('dragend', () => { start = null; });
     node.on('click tap', (e) => {
       e.cancelBubble = true;
       selectLayer(id);
@@ -560,16 +603,18 @@ export class StageRenderer {
       shade.visible((d.darken || 0) > 0);
     }
   }
+  // 'cover': la foto llena la caja y se recorta lo que sobra. zoom (≥ 1) la
+  // acerca; panX/panY (0–1, 0,5 = centrada) eligen qué parte se ve
   applyCover(node, img, d) {
     if (!img) return;
     node.setAttr('_src', d.src);
     if (d.fit === 'cover') {
-      const scale = Math.max(d.width / img.width, d.height / img.height);
+      const scale = Math.max(d.width / img.width, d.height / img.height) * Math.max(1, d.zoom || 1);
       const cw = d.width / scale;
       const ch = d.height / scale;
       node.crop({
-        x: (img.width - cw) / 2,
-        y: (img.height - ch) / 2,
+        x: (img.width - cw) * (d.panX ?? 0.5),
+        y: (img.height - ch) * (d.panY ?? 0.5),
         width: cw,
         height: ch,
       });

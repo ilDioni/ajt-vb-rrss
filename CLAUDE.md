@@ -52,7 +52,10 @@ https://ildioni.github.io/ajt-vb-rrss/. Actualizar = commit + `git push` **solo 
   trazo fino del mismo color.
 - Logo de la pantalla de inicio: AJT Villalba compacto, original blanco.
 - Foto de fondo del Diario Socialista: «Brillo» (campo `darken` de la capa = capa negra encima con
-  opacidad); el control sale en las capas de imagen que traen `darken`.
+  opacidad); el control sale en las capas de imagen que traen `darken`. Encuadre movible (`pannable`): la caja
+  queda fija y al arrastrar se mueve la foto dentro (`panX`/`panY` 0–1, `bindPan` en `stageRenderer.js`), con
+  «Zoom» (`zoom` ≥ 1) y «Centrar foto» en el panel. Ojo al probar: los eventos de ratón simulados dentro de la
+  página no arrastran en Konva; hay que usar eventos reales (Input.dispatchMouseEvent de Chrome DevTools).
 - La medida de la tinta de los rótulos (`measureInkRatios`) y de la pastilla (`inkBounds`) lee píxeles del
   lienzo. Algunos navegadores/extensiones contra el rastreo alteran esa lectura (ruido o todo opaco): por
   eso hay umbral alto y plan B con métricas de texto. Síntoma si falla: ubicación/título con la letra 2,6
